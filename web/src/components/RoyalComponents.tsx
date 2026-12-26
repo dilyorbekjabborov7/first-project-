@@ -1,6 +1,6 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Droplets, Home, Gamepad2, Trophy, BarChart3, User } from 'lucide-react';
-import { RoyalemateConfig } from '../game/models';
+import { getPieceImageUrl, RANK_TIERS, type RankTierInfo, rankTierPieceType, RoyalemateConfig } from '../game/models';
 
 export type AppRoute =
   | 'HOME'
@@ -12,6 +12,80 @@ export type AppRoute =
   | 'GAMEPLAY'
   | 'HISTORY'
   | 'SETTINGS';
+
+function toValidTierId(raw: string): RankTierInfo['id'] {
+  return RANK_TIERS.find((t) => t.id === raw)?.id ?? 'PAWN';
+}
+
+export function AccountAvatar({
+  photoUrl,
+  tierId,
+  displayName,
+  size = 40,
+  borderColor = 'var(--gold)',
+  borderWidth = 1.5,
+}: {
+  photoUrl?: string | null;
+  tierId: string;
+  displayName?: string;
+  size?: number;
+  borderColor?: string;
+  borderWidth?: number;
+}) {
+  const [imgFailed, setImgFailed] = useState(false);
+
+  useEffect(() => {
+    setImgFailed(false);
+  }, [photoUrl]);
+
+  const showPhoto = Boolean(photoUrl && !imgFailed);
+  const innerSize = Math.round(size * 0.78);
+
+  return (
+    <div
+      style={{
+        width: size,
+        height: size,
+        borderRadius: '50%',
+        background: 'rgba(226,185,95,0.18)',
+        border: `${borderWidth}px solid ${borderColor}`,
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        overflow: 'hidden',
+        flexShrink: 0,
+      }}
+    >
+      {showPhoto ? (
+        <img
+          src={photoUrl!}
+          alt={displayName ? `${displayName} avatar` : 'Player avatar'}
+          referrerPolicy="no-referrer"
+          onError={() => setImgFailed(true)}
+          style={{
+            width: '100%',
+            height: '100%',
+            objectFit: 'cover',
+            display: 'block',
+          }}
+        />
+      ) : (
+        <img
+          className="piece-sprite-ui"
+          src={getPieceImageUrl(rankTierPieceType(toValidTierId(tierId)), 'WHITE')}
+          alt=""
+          aria-hidden="true"
+          draggable={false}
+          style={{
+            width: innerSize,
+            height: innerSize,
+            filter: 'drop-shadow(0 2px 3px rgba(0,0,0,0.5))',
+          }}
+        />
+      )}
+    </div>
+  );
+}
 
 export function RoyalEmblem({ size = 140 }: { size?: number }) {
   return (

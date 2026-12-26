@@ -1,19 +1,27 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import type { User } from 'firebase/auth';
 import {
   type EndReason,
   GAME_MODE_META,
   type GameMode,
+  preloadChessPieceAssets,
   rankTierForRating,
 } from './game/models';
 import { calculateEloDelta } from './game/elo';
+import { computeSeasonPointsGain, sanitizeDisplayName } from './data/accountMapping';
 import {
+  completeGoogleRedirectSignIn,
+  ensureCloudUserProfile,
+  getMissingFirebaseEnvKeys,
   isCloudConfigured,
-  recordCloudMatchHistory,
+  recordCloudMatchResult,
   signInWithGoogleWeb,
   signOutWeb,
   subscribeAuth,
   subscribeCloudHistory,
-  upsertCloudProfile,
+  subscribeCloudProfile,
+  updateCloudDisplayName,
+  updateCloudSettings,
 } from './data/firebaseClient';
 import {
   loadLocalBrackets,
@@ -43,12 +51,21 @@ import { MatchHistoryScreen, ProfileScreen, SettingsScreen } from './screens/Pro
 
 export function App() {
   const cloudReady = isCloudConfigured();
+  const missingEnvKeys = cloudReady ? [] : getMissingFirebaseEnvKeys();
   const [showSplash, setShowSplash] = useState(true);
   const [route, setRoute] = useState<AppRoute>('HOME');
-  const [isSignedInCloud, setIsSignedInCloud] = useState(false);
 
-  const [profile, setProfile] = useState<UserProfile>(() => loadLocalProfile());
-  const [history, setHistory] = useState<MatchHistoryEntry[]>(() => loadLocalHistory());
+  // Firebase Auth & Firestore account state (kept strictly separate from Guest Mode)
+  const [cloudUser, setCloudUser] = useState<User | null>(null);
+  const [authChecked, setAuthChecked] = useState(!cloudReady);
+  const [authBusy, setAuthBusy] = useState(false);
+  const [profileSyncing, setProfileSyncing] = useState(false);
+  const [cloudProfile, setCloudProfile] = useState<UserProfile | null>(null);
+  const [cloudHistory, setCloudHistory] = useState<MatchHistoryEntry[]>([]);
+
+  // Isolated Guest Mode local state
+  const [guestProfile, setGuestProfile] = useState<UserProfile>(() => loadLocalProfile());
+  const [guestHistory, setGuestHistory] = useState<MatchHistoryEntry[]>(() => loadLocalHistory());
   const [localTournaments, setLocalTournaments] = useState<TournamentDoc[]>(() => loadLocalTournaments());
   const [localBrackets, setLocalBrackets] = useState<Record<string, BracketMatchDoc[]>>(() => loadLocalBrackets());
 
@@ -58,73 +75,160 @@ export function App() {
   const [matchmakingMode, setMatchmakingMode] = useState<'QUICK' | 'PRIVATE' | 'RANKED'>('QUICK');
   const [toast, setToast] = useState<string | null>(null);
 
+  const isSignedInCloud = Boolean(cloudUser);
+  const profile = isSignedInCloud && cloudProfile ? cloudProfile : guestProfile;
+  const history = isSignedInCloud ? cloudHistory : guestHistory;
+
   const showToast = useCallback((msg: string) => {
     setToast(msg);
     window.setTimeout(() => {
       setToast((cur) => (cur === msg ? null : cur));
-    }, 2800);
+    }, 3200);
   }, []);
 
-  // Optional Firebase Auth sync
+  // Preload all 12 geometric 3D chess piece assets upfront
   useEffect(() => {
-    if (!cloudReady) return;
-    return subscribeAuth((user) => {
-      setIsSignedInCloud(!!user);
-      if (user) {
-        setProfile((prev) => {
-          const merged: UserProfile = {
-            ...prev,
-            id: user.uid,
-            userId: user.uid,
-            displayName: user.displayName || prev.displayName,
-            email: user.email ?? prev.email,
-            photoUrl: user.photoURL ?? prev.photoUrl,
-          };
-          saveLocalProfile(merged);
-          upsertCloudProfile(merged).catch(() => {});
-          return merged;
-        });
+    preloadChessPieceAssets();
+  }, []);
+
+  // Complete any pending mobile Google Sign-In redirect and subscribe to Firebase Auth
+  useEffect(() => {
+    if (!cloudReady) {
+      setAuthChecked(true);
+      return;
+    }
+    let active = true;
+    completeGoogleRedirectSignIn().catch((err) => {
+      if (active) {
+        showToast(err instanceof Error ? err.message : 'Google Sign-In redirect failed.');
       }
     });
-  }, [cloudReady]);
-
-  useEffect(() => {
-    if (!cloudReady || !isSignedInCloud) return;
-    return subscribeCloudHistory(profile.userId, (entries) => {
-      if (entries.length > 0) setHistory(entries);
+    const unsub = subscribeAuth((user) => {
+      if (!active) return;
+      setCloudUser(user);
+      setAuthChecked(true);
+      if (!user) {
+        setCloudProfile(null);
+        setCloudHistory([]);
+        setProfileSyncing(false);
+      }
     });
-  }, [cloudReady, isSignedInCloud, profile.userId]);
+    return () => {
+      active = false;
+      unsub();
+    };
+  }, [cloudReady, showToast]);
 
-  const updateProfile = useCallback(
-    (patch: Partial<UserProfile>) => {
-      setProfile((prev) => {
-        const nextRating = patch.rating ?? prev.rating;
-        const next: UserProfile = {
-          ...prev,
-          ...patch,
-          rating: nextRating,
-          tier: rankTierForRating(nextRating).id,
-        };
+  // Load or create cloud profile WITHOUT ever overwriting an existing Android account
+  useEffect(() => {
+    if (!cloudReady || !cloudUser) return;
+    const uid = cloudUser.uid;
+    let active = true;
+    let unsubProfile: (() => void) | null = null;
+    let unsubHistory: (() => void) | null = null;
+
+    setProfileSyncing(true);
+    ensureCloudUserProfile(cloudUser)
+      .then((loaded) => {
+        if (!active) return;
+        setCloudProfile(loaded);
+        setProfileSyncing(false);
+        unsubProfile = subscribeCloudProfile(
+          uid,
+          (snapProfile) => {
+            if (active && snapProfile) setCloudProfile(snapProfile);
+          },
+          (msg) => showToast(`Profile sync error: ${msg}`)
+        );
+        unsubHistory = subscribeCloudHistory(
+          uid,
+          (entries) => {
+            if (active) setCloudHistory(entries);
+          },
+          (msg) => showToast(`History sync error: ${msg}`)
+        );
+      })
+      .catch((err) => {
+        if (!active) return;
+        setProfileSyncing(false);
+        showToast(err instanceof Error ? err.message : 'Could not load cloud profile.');
+      });
+
+    return () => {
+      active = false;
+      unsubProfile?.();
+      unsubHistory?.();
+    };
+  }, [cloudReady, cloudUser, showToast]);
+
+  const handleUpdateName = useCallback(
+    (rawName: string) => {
+      const safeName = sanitizeDisplayName(rawName);
+      if (isSignedInCloud && cloudUser) {
+        setCloudProfile((prev) => (prev ? { ...prev, displayName: safeName } : prev));
+        updateCloudDisplayName(cloudUser.uid, safeName)
+          .then(() => showToast('Display name synced to your account.'))
+          .catch((err) => showToast(err instanceof Error ? err.message : 'Failed to update name.'));
+        return;
+      }
+      setGuestProfile((prev) => {
+        const next: UserProfile = { ...prev, displayName: safeName };
         saveLocalProfile(next);
-        if (cloudReady && isSignedInCloud) upsertCloudProfile(next).catch(() => {});
         return next;
       });
     },
-    [cloudReady, isSignedInCloud]
+    [isSignedInCloud, cloudUser, showToast]
+  );
+
+  const handleUpdateSettings = useCallback(
+    (patch: Partial<UserProfile>) => {
+      if (isSignedInCloud && cloudUser) {
+        setCloudProfile((prev) => (prev ? { ...prev, ...patch } : prev));
+        updateCloudSettings(cloudUser.uid, patch).catch((err) =>
+          showToast(err instanceof Error ? err.message : 'Failed to save settings.')
+        );
+        return;
+      }
+      setGuestProfile((prev) => {
+        const next: UserProfile = { ...prev, ...patch };
+        saveLocalProfile(next);
+        return next;
+      });
+    },
+    [isSignedInCloud, cloudUser, showToast]
   );
 
   const handleSignIn = async () => {
+    if (!cloudReady) {
+      showToast(`Add Firebase Web env vars (${missingEnvKeys.join(', ')}) to enable Google Sign-In.`);
+      return;
+    }
+    setAuthBusy(true);
     try {
-      await signInWithGoogleWeb();
-      showToast('Signed in with Google!');
+      const user = await signInWithGoogleWeb();
+      if (user) {
+        showToast('Signed in with Google! Syncing your Royalemate account…');
+      }
     } catch (e) {
       showToast(e instanceof Error ? e.message : 'Sign-in failed.');
+    } finally {
+      setAuthBusy(false);
     }
   };
 
   const handleSignOut = async () => {
-    await signOutWeb();
-    showToast('Signed out.');
+    setAuthBusy(true);
+    try {
+      await signOutWeb();
+      setCloudUser(null);
+      setCloudProfile(null);
+      setCloudHistory([]);
+      showToast('Signed out. Switched to Guest Mode.');
+    } catch (e) {
+      showToast(e instanceof Error ? e.message : 'Sign-out failed.');
+    } finally {
+      setAuthBusy(false);
+    }
   };
 
   const startOfflineMatch = (mode: GameMode) => {
@@ -162,22 +266,44 @@ export function App() {
       turns: number;
       durationSeconds: number;
     }): number | null => {
+      const modeMeta = GAME_MODE_META[payload.mode];
       const score = payload.result === 'WIN' ? 1 : payload.result === 'DRAW' ? 0.5 : 0;
-      const isRanked = GAME_MODE_META[payload.mode].isRanked;
-      const delta = isRanked ? calculateEloDelta(profile.rating, payload.opponentRating, score) : 0;
-      const spGain = payload.result === 'WIN' ? 40 : payload.result === 'DRAW' ? 15 : 8;
+      const isRanked = modeMeta.isRanked;
+      const delta = isRanked
+        ? Math.max(-100, Math.min(100, calculateEloDelta(profile.rating, payload.opponentRating, score)))
+        : 0;
+      const spGain = computeSeasonPointsGain(payload.result, isRanked, modeMeta.isOnline);
 
-      updateProfile({
-        rating: Math.max(400, profile.rating + delta),
-        wins: profile.wins + (payload.result === 'WIN' ? 1 : 0),
-        losses: profile.losses + (payload.result === 'LOSS' ? 1 : 0),
-        draws: profile.draws + (payload.result === 'DRAW' ? 1 : 0),
-        seasonPoints: profile.seasonPoints + spGain,
+      if (isSignedInCloud && cloudUser && cloudProfile) {
+        recordCloudMatchResult(cloudProfile, payload)
+          .then(({ nextProfile }) => {
+            setCloudProfile(nextProfile);
+          })
+          .catch((err) => {
+            showToast(err instanceof Error ? err.message : 'Could not sync match result.');
+          });
+        return isRanked ? delta : null;
+      }
+
+      // Guest Mode: isolated local storage only
+      setGuestProfile((prev) => {
+        const nextRating = Math.max(400, prev.rating + delta);
+        const next: UserProfile = {
+          ...prev,
+          rating: nextRating,
+          tier: rankTierForRating(nextRating).id,
+          wins: prev.wins + (payload.result === 'WIN' ? 1 : 0),
+          losses: prev.losses + (payload.result === 'LOSS' ? 1 : 0),
+          draws: prev.draws + (payload.result === 'DRAW' ? 1 : 0),
+          seasonPoints: prev.seasonPoints + spGain,
+        };
+        saveLocalProfile(next);
+        return next;
       });
 
       const entry: MatchHistoryEntry = {
         id: `m_${Date.now()}`,
-        userId: profile.userId,
+        userId: guestProfile.userId,
         opponentName: payload.opponentName,
         opponentId: payload.opponentId,
         mode: payload.mode,
@@ -190,29 +316,14 @@ export function App() {
         ratingDelta: delta,
         playedAtMs: Date.now(),
       };
-      setHistory((prev) => {
+      setGuestHistory((prev) => {
         const next = [entry, ...prev].slice(0, 60);
         saveLocalHistory(next);
         return next;
       });
-      if (cloudReady && isSignedInCloud) {
-        recordCloudMatchHistory({
-          userId: profile.userId,
-          opponentName: payload.opponentName,
-          opponentId: payload.opponentId,
-          mode: payload.mode,
-          result: payload.result,
-          endReason: payload.endReason,
-          playerScore: payload.playerScore,
-          opponentScore: payload.opponentScore,
-          turns: payload.turns,
-          durationSeconds: payload.durationSeconds,
-          ratingDelta: delta,
-        }).catch(() => {});
-      }
       return isRanked ? delta : null;
     },
-    [profile, updateProfile, cloudReady, isSignedInCloud]
+    [profile.rating, isSignedInCloud, cloudUser, cloudProfile, guestProfile.userId, showToast]
   );
 
   // Local tournament helpers
@@ -319,6 +430,9 @@ export function App() {
           {route === 'HOME' && (
             <MainMenuScreen
               profile={profile}
+              isSignedInCloud={isSignedInCloud}
+              profileSyncing={profileSyncing || !authChecked}
+              onOpenProfile={() => setRoute('PROFILE')}
               onQuickPlayAi={() => startOfflineMatch('AI_INTERMEDIATE')}
               onOpenModes={() => setRoute('MODES')}
               onOpenOnlineQuick={() => {
@@ -355,6 +469,7 @@ export function App() {
               profile={profile}
               initialMode={matchmakingMode}
               isSignedInCloud={isSignedInCloud}
+              missingEnvKeys={missingEnvKeys}
               onSignInCloud={handleSignIn}
               onRoomReady={startOnlineMatch}
               onStartLocalDuel={() => startOfflineMatch('LOCAL')}
@@ -381,7 +496,11 @@ export function App() {
               profile={profile}
               cloudReady={cloudReady}
               isSignedInCloud={isSignedInCloud}
-              onUpdateName={(n) => updateProfile({ displayName: n })}
+              authBusy={authBusy}
+              profileSyncing={profileSyncing || !authChecked}
+              cloudEmail={cloudUser?.email ?? profile.email ?? null}
+              missingEnvKeys={missingEnvKeys}
+              onUpdateName={handleUpdateName}
               onOpenHistory={() => setRoute('HISTORY')}
               onOpenSettings={() => setRoute('SETTINGS')}
               onSignIn={handleSignIn}
@@ -390,13 +509,18 @@ export function App() {
           )}
 
           {route === 'HISTORY' && (
-            <MatchHistoryScreen entries={history} onBack={() => setRoute('PROFILE')} />
+            <MatchHistoryScreen
+              entries={history}
+              isSignedInCloud={isSignedInCloud}
+              onBack={() => setRoute('PROFILE')}
+            />
           )}
 
           {route === 'SETTINGS' && (
             <SettingsScreen
               profile={profile}
-              onUpdate={updateProfile}
+              isSignedInCloud={isSignedInCloud}
+              onUpdate={handleUpdateSettings}
               onBack={() => setRoute('PROFILE')}
             />
           )}

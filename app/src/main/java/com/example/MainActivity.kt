@@ -46,6 +46,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -93,6 +94,9 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.auth.auth
 import com.google.firebase.firestore.FirebaseFirestore
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -129,20 +133,34 @@ private val MAIN_TABS = listOf(
 @Composable
 private fun RoyalemateRoot() {
     var showSplash by remember { mutableStateOf(true) }
-    var currentUser by remember { mutableStateOf<FirebaseUser?>(Firebase.auth.currentUser) }
+    var firebaseAuth by remember { mutableStateOf<FirebaseAuth?>(null) }
+    var currentUser by remember { mutableStateOf<FirebaseUser?>(null) }
 
-    DisposableEffect(Unit) {
-        val listener = FirebaseAuth.AuthStateListener { auth ->
-            currentUser = auth.currentUser
+    // Warm FirebaseAuth off the main thread after initial window frames settle so SurfaceSyncGroup isn't contended.
+    LaunchedEffect(Unit) {
+        withFrameNanos { }
+        withFrameNanos { }
+        delay(250L)
+        val auth = withContext(Dispatchers.IO) {
+            Firebase.auth
         }
-        Firebase.auth.addAuthStateListener(listener)
-        onDispose { Firebase.auth.removeAuthStateListener(listener) }
+        currentUser = auth.currentUser
+        firebaseAuth = auth
     }
 
-    if (showSplash) {
+    DisposableEffect(firebaseAuth) {
+        val auth = firebaseAuth ?: return@DisposableEffect onDispose { }
+        val listener = FirebaseAuth.AuthStateListener { instance ->
+            currentUser = instance.currentUser
+        }
+        auth.addAuthStateListener(listener)
+        onDispose { auth.removeAuthStateListener(listener) }
+    }
+
+    if (showSplash || firebaseAuth == null) {
         SplashScreen(onFinished = { showSplash = false })
     } else if (currentUser == null) {
-        AuthScreen(onAuthSuccess = { currentUser = Firebase.auth.currentUser })
+        AuthScreen(onAuthSuccess = { currentUser = firebaseAuth?.currentUser })
     } else {
         val user = currentUser!!
         key(user.uid) {
@@ -155,7 +173,7 @@ private fun RoyalemateRoot() {
 private fun AuthenticatedRoyalemateApp(user: FirebaseUser) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val credentialManager = remember { CredentialManager.create(context) }
+    val credentialManagerLazy = remember(context) { lazy { CredentialManager.create(context) } }
 
     val appViewModel: RoyalemateAppViewModel = viewModel(
         key = user.uid,
@@ -212,7 +230,7 @@ private fun AuthenticatedRoyalemateApp(user: FirebaseUser) {
     var matchmakingMode by remember { mutableStateOf("QUICK") }
 
     val handleSignOut: () -> Unit = {
-        signOutUser(credentialManager, scope)
+        signOutUser(credentialManagerLazy.value, scope)
     }
 
     val launchOfflineMatch: (GameMode) -> Unit = { mode ->

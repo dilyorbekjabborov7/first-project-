@@ -48,9 +48,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.UserProfile
 import com.example.game.RankTier
+import com.example.ui.components.ChessPieceImage
 import com.example.ui.components.GoldPrimaryButton
 import com.example.ui.components.RoyalCard
 import com.example.ui.components.RoyalEmblem
+import com.example.ui.components.rankTierPieceType
 import com.example.ui.theme.BurnishedGold
 import com.example.ui.theme.ChampagneGold
 import com.example.ui.theme.EmeraldWin
@@ -106,10 +108,11 @@ fun MainMenuScreen(
                             .background(BurnishedGold.copy(alpha = 0.16f)),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text(
-                            text = tier.symbol,
-                            fontSize = 22.sp,
-                            color = ChampagneGold
+                        ChessPieceImage(
+                            type = rankTierPieceType(tier),
+                            color = com.example.game.PieceColor.WHITE,
+                            contentDescription = tier.displayName,
+                            modifier = Modifier.size(32.dp)
                         )
                     }
                     Column {

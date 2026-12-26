@@ -6,7 +6,9 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import com.example.ui.components.ChessPieceImage
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -464,17 +466,25 @@ private fun PlayerHudStrip(
             ) {
                 Box(
                     modifier = Modifier
-                        .size(28.dp)
+                        .size(34.dp)
                         .clip(RoundedCornerShape(8.dp))
                         .background(
-                            if (color == PieceColor.WHITE) Color(0xFFF6F2E7) else Color(0xFF0E1528)
+                            if (color == PieceColor.WHITE) BurnishedGold.copy(alpha = 0.16f)
+                            else Color(0xFF0E1528)
+                        )
+                        .border(
+                            1.dp,
+                            if (color == PieceColor.WHITE) BurnishedGold.copy(alpha = 0.42f)
+                            else Color(0xFF94A3B8).copy(alpha = 0.35f),
+                            RoundedCornerShape(8.dp)
                         ),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(
-                        text = PieceType.KING.blackGlyph,
-                        fontSize = 18.sp,
-                        color = if (color == PieceColor.WHITE) ObsidianNight else ChampagneGold
+                    ChessPieceImage(
+                        type = PieceType.KING,
+                        color = color,
+                        contentDescription = null,
+                        modifier = Modifier.size(28.dp)
                     )
                 }
                 Spacer(Modifier.width(8.dp))
@@ -583,7 +593,7 @@ private fun PurchaseArsenalBar(
                     Surface(
                         modifier = Modifier
                             .weight(1f)
-                            .height(68.dp)
+                            .height(76.dp)
                             .clip(RoundedCornerShape(10.dp))
                             .clickable(enabled = interactionEnabled) { onSelectType(type) }
                             .testTag("buy_${type.name.lowercase()}"),
@@ -609,11 +619,13 @@ private fun PurchaseArsenalBar(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.SpaceBetween
                         ) {
-                            Text(
-                                text = type.blackGlyph,
-                                fontSize = 24.sp,
-                                color = if (affordable || selected) ChampagneGold else TextMuted.copy(alpha = 0.45f),
-                                lineHeight = 24.sp
+                            ChessPieceImage(
+                                type = type,
+                                color = activeColor,
+                                contentDescription = type.displayName,
+                                alpha = if (affordable || selected) 1f else 0.36f,
+                                grayscale = !affordable && !selected,
+                                modifier = Modifier.size(38.dp)
                             )
                             Text(
                                 text = "${cost}L",

@@ -16,6 +16,7 @@ import {
   GAME_MODE_META,
   type GameMode,
   type GameState,
+  getPieceImageUrl,
   isFinished,
   liquidityOf,
   oppositeColor,
@@ -717,9 +718,9 @@ export function GameplayScreen({
                 disabled={!isLocalTurn}
                 onClick={() => handleSelectPurchaseType(type)}
                 style={{
-                  height: 68,
+                  height: 76,
                   borderRadius: 10,
-                  padding: '4px 2px',
+                  padding: '5px 2px 4px',
                   display: 'flex',
                   flexDirection: 'column',
                   alignItems: 'center',
@@ -738,15 +739,23 @@ export function GameplayScreen({
                   touchAction: 'manipulation',
                 }}
               >
-                <span
+                <img
+                  className="piece-sprite-ui"
+                  src={getPieceImageUrl(type, activeColor)}
+                  alt=""
+                  aria-hidden="true"
+                  draggable={false}
                   style={{
-                    fontSize: 23,
-                    lineHeight: 1,
-                    color: affordable || selected ? 'var(--champagne)' : 'rgba(124,136,165,0.45)',
+                    width: 38,
+                    height: 38,
+                    opacity: affordable || selected ? 1 : 0.38,
+                    filter: selected
+                      ? 'drop-shadow(0 0 6px rgba(56,189,248,0.9)) drop-shadow(0 2px 3px rgba(0,0,0,0.45))'
+                      : affordable
+                        ? 'drop-shadow(0 2px 3px rgba(0,0,0,0.5))'
+                        : 'grayscale(0.75)',
                   }}
-                >
-                  {meta.blackGlyph}
-                </span>
+                />
                 <span
                   style={{
                     fontSize: 11,
@@ -897,19 +906,30 @@ function PlayerHudStrip({
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
         <div
           style={{
-            width: 28,
-            height: 28,
+            width: 34,
+            height: 34,
             borderRadius: 8,
-            background: color === 'WHITE' ? '#F6F2E7' : '#0E1528',
-            color: color === 'WHITE' ? '#070B16' : '#F6DE9C',
+            background: color === 'WHITE' ? 'rgba(226,185,95,0.16)' : 'rgba(14,21,40,0.9)',
+            border: color === 'WHITE' ? '1px solid rgba(226,185,95,0.42)' : '1px solid rgba(148,163,184,0.35)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            fontSize: 18,
             flexShrink: 0,
+            padding: 2,
           }}
         >
-          ♚
+          <img
+            className="piece-sprite-ui"
+            src={getPieceImageUrl('KING', color)}
+            alt=""
+            aria-hidden="true"
+            draggable={false}
+            style={{
+              width: 28,
+              height: 28,
+              filter: 'drop-shadow(0 2px 3px rgba(0,0,0,0.48))',
+            }}
+          />
         </div>
         <div style={{ minWidth: 0 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>

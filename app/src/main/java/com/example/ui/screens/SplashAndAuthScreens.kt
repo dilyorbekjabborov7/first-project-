@@ -75,15 +75,15 @@ fun SplashScreen(
 ) {
     var revealed by remember { mutableStateOf(false) }
     val scale by animateFloatAsState(
-        targetValue = if (revealed) 1f else 0.92f,
-        animationSpec = tween(550, easing = FastOutSlowInEasing),
+        targetValue = if (revealed) 1f else 0.96f,
+        animationSpec = tween(420, easing = FastOutSlowInEasing),
         label = "splash_scale"
     )
 
     LaunchedEffect(Unit) {
         withFrameNanos { }
         revealed = true
-        delay(950L)
+        delay(850L)
         onFinished()
     }
 
@@ -98,7 +98,7 @@ fun SplashScreen(
         ) {
             RoyalEmblem(
                 size = 190.dp,
-                modifier = Modifier.scale(scale)
+                modifier = if (revealed) Modifier.scale(scale) else Modifier
             )
             Spacer(Modifier.height(28.dp))
             Text(
@@ -118,11 +118,18 @@ fun SplashScreen(
                 textAlign = TextAlign.Center
             )
             Spacer(Modifier.height(36.dp))
-            CircularProgressIndicator(
-                color = BurnishedGold,
-                strokeWidth = 2.5.dp,
-                modifier = Modifier.size(26.dp)
-            )
+            Box(
+                modifier = Modifier.size(26.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                if (revealed) {
+                    CircularProgressIndicator(
+                        color = BurnishedGold,
+                        strokeWidth = 2.5.dp,
+                        modifier = Modifier.size(26.dp)
+                    )
+                }
+            }
         }
     }
 }

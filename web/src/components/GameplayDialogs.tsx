@@ -1,10 +1,12 @@
 import React, { useState } from 'react';
+import { Scale } from 'lucide-react';
 import {
   type BoardState,
   END_REASON_LABELS,
   GAME_MODE_META,
   type GameMode,
   type GameState,
+  getPieceImageUrl,
   type MoveRecord,
   PIECE_META,
   type PieceColor,
@@ -61,9 +63,19 @@ export function PromotionDialog({
                 }}
               >
                 <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                  <span style={{ fontSize: 26, color: allowed ? 'var(--champagne)' : 'var(--muted)' }}>
-                    {meta.blackGlyph}
-                  </span>
+                  <img
+                    className="piece-sprite-ui"
+                    src={getPieceImageUrl(type, color)}
+                    alt=""
+                    aria-hidden="true"
+                    draggable={false}
+                    style={{
+                      width: 38,
+                      height: 38,
+                      opacity: allowed ? 1 : 0.35,
+                      filter: allowed ? 'drop-shadow(0 2px 4px rgba(0,0,0,0.5))' : 'grayscale(1)',
+                    }}
+                  />
                   <div style={{ textAlign: 'left' }}>
                     <div style={{ fontWeight: 700, fontSize: 15 }}>{meta.displayName}</div>
                     <div style={{ fontSize: 11, color: allowed ? 'var(--silver)' : 'var(--crimson)' }}>
@@ -112,7 +124,24 @@ export function MatchResultDialog({
         className="modal-card"
         style={{ borderColor: accent, textAlign: 'center', display: 'flex', flexDirection: 'column', gap: 12 }}
       >
-        <div style={{ fontSize: 42, color: accent }}>{isDraw ? '⚖' : '♛'}</div>
+        <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: 58 }}>
+          {isDraw ? (
+            <Scale size={44} color={accent} strokeWidth={1.8} aria-hidden="true" />
+          ) : (
+            <img
+              className="piece-sprite-ui"
+              src={getPieceImageUrl('QUEEN', state.winner === 'BLACK' ? 'BLACK' : 'WHITE')}
+              alt=""
+              aria-hidden="true"
+              draggable={false}
+              style={{
+                width: 58,
+                height: 58,
+                filter: `drop-shadow(0 0 12px ${accent}) drop-shadow(0 3px 6px rgba(0,0,0,0.55))`,
+              }}
+            />
+          )}
+        </div>
         <h3 className="font-display" style={{ margin: 0, fontSize: 28, color: accent }}>{title}</h3>
         <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--ivory)' }}>
           {END_REASON_LABELS[state.endReason]}

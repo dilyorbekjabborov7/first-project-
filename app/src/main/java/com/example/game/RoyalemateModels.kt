@@ -36,24 +36,19 @@ enum class PieceType(
     val endgameValue: Int,
     val maxLimit: Int,
     val shortCode: Char,
-    val displayName: String,
-    val whiteGlyph: String,
-    val blackGlyph: String
+    val displayName: String
 ) {
-    PAWN(cost = 1, endgameValue = 1, maxLimit = 8, shortCode = 'P', displayName = "Pawn", whiteGlyph = "♙", blackGlyph = "♟"),
-    BISHOP(cost = 3, endgameValue = 3, maxLimit = 4, shortCode = 'B', displayName = "Bishop", whiteGlyph = "♗", blackGlyph = "♝"),
-    ROOK(cost = 4, endgameValue = 4, maxLimit = 4, shortCode = 'R', displayName = "Rook", whiteGlyph = "♖", blackGlyph = "♜"),
-    KNIGHT(cost = 5, endgameValue = 5, maxLimit = 4, shortCode = 'N', displayName = "Knight", whiteGlyph = "♘", blackGlyph = "♞"),
-    QUEEN(cost = 7, endgameValue = 7, maxLimit = 4, shortCode = 'Q', displayName = "Queen", whiteGlyph = "♕", blackGlyph = "♛"),
-    KING(cost = null, endgameValue = 0, maxLimit = 1, shortCode = 'K', displayName = "King", whiteGlyph = "♔", blackGlyph = "♚");
+    PAWN(cost = 1, endgameValue = 1, maxLimit = 8, shortCode = 'P', displayName = "Pawn"),
+    BISHOP(cost = 3, endgameValue = 3, maxLimit = 4, shortCode = 'B', displayName = "Bishop"),
+    ROOK(cost = 4, endgameValue = 4, maxLimit = 4, shortCode = 'R', displayName = "Rook"),
+    KNIGHT(cost = 5, endgameValue = 5, maxLimit = 4, shortCode = 'N', displayName = "Knight"),
+    QUEEN(cost = 7, endgameValue = 7, maxLimit = 4, shortCode = 'Q', displayName = "Queen"),
+    KING(cost = null, endgameValue = 0, maxLimit = 1, shortCode = 'K', displayName = "King");
 
     val purchasable: Boolean get() = cost != null
 
     fun compactChar(color: PieceColor): Char =
         if (color == PieceColor.WHITE) shortCode.uppercaseChar() else shortCode.lowercaseChar()
-
-    fun glyph(color: PieceColor): String =
-        if (color == PieceColor.WHITE) whiteGlyph else blackGlyph
 
     companion object {
         val PURCHASABLE_ORDER = listOf(PAWN, BISHOP, ROOK, KNIGHT, QUEEN)
@@ -278,13 +273,13 @@ data class SecurityEvent(
     val timestampMillis: Long = System.currentTimeMillis()
 )
 
-enum class RankTier(val displayName: String, val minRating: Int, val symbol: String) {
-    PAWN("Pawn", 0, "♙"),
-    KNIGHT("Knight", 1050, "♘"),
-    BISHOP("Bishop", 1250, "♗"),
-    ROOK("Rook", 1450, "♖"),
-    QUEEN("Queen", 1700, "♕"),
-    GRAND_MONARCH("Grand Monarch", 2000, "♔");
+enum class RankTier(val displayName: String, val minRating: Int) {
+    PAWN("Pawn", 0),
+    KNIGHT("Knight", 1050),
+    BISHOP("Bishop", 1250),
+    ROOK("Rook", 1450),
+    QUEEN("Queen", 1700),
+    GRAND_MONARCH("Grand Monarch", 2000);
 
     companion object {
         fun forRating(rating: Int): RankTier =

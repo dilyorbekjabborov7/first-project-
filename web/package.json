@@ -7,7 +7,7 @@
     "dev": "vite --host 0.0.0.0 --port 5173",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --host 0.0.0.0 --port 4173",
-    "test": "node --experimental-strip-types tests/rules.test.ts"
+    "test": "node --experimental-strip-types tests/rules.test.ts && node --experimental-strip-types tests/accountMapping.test.ts"
   },
   "dependencies": {
     "firebase": "^11.4.0",

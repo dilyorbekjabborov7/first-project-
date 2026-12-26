@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import com.example.ui.components.ChessPieceImage
+import com.example.ui.components.rankTierPieceType
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -117,7 +119,12 @@ fun ProfileScreen(
                             .border(2.dp, BurnishedGold, CircleShape),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text(tier.symbol, fontSize = 44.sp, color = ChampagneGold)
+                        ChessPieceImage(
+                            type = rankTierPieceType(tier),
+                            color = com.example.game.PieceColor.WHITE,
+                            contentDescription = tier.displayName,
+                            modifier = Modifier.size(64.dp)
+                        )
                     }
                     Spacer(Modifier.height(12.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {

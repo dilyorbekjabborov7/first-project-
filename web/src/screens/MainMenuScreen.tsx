@@ -13,12 +13,16 @@ import {
   BarChart3,
   ChevronRight,
 } from 'lucide-react';
+import { Cloud, CloudOff } from 'lucide-react';
 import { rankTierForRating } from '../game/models';
 import type { UserProfile } from '../data/types';
-import { GoldButton, RoyalCard, RoyalEmblem } from '../components/RoyalComponents';
+import { AccountAvatar, GoldButton, RoyalCard, RoyalEmblem } from '../components/RoyalComponents';
 
 export function MainMenuScreen({
   profile,
+  isSignedInCloud,
+  profileSyncing,
+  onOpenProfile,
   onQuickPlayAi,
   onOpenModes,
   onOpenOnlineQuick,
@@ -30,6 +34,9 @@ export function MainMenuScreen({
   onOpenSettings,
 }: {
   profile: UserProfile;
+  isSignedInCloud: boolean;
+  profileSyncing: boolean;
+  onOpenProfile: () => void;
   onQuickPlayAi: () => void;
   onOpenModes: () => void;
   onOpenOnlineQuick: () => void;
@@ -45,30 +52,67 @@ export function MainMenuScreen({
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
       {/* Top Bar */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <div
-            style={{
-              width: 40,
-              height: 40,
-              borderRadius: '50%',
-              background: 'rgba(226,185,95,0.16)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              fontSize: 21,
-              color: 'var(--champagne)',
-            }}
-          >
-            {tier.symbol}
-          </div>
-          <div>
-            <div style={{ fontWeight: 700, fontSize: 15, color: 'var(--ivory)' }}>{profile.displayName}</div>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+        <button
+          type="button"
+          onClick={onOpenProfile}
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 10,
+            background: 'transparent',
+            border: 'none',
+            padding: 0,
+            cursor: 'pointer',
+            textAlign: 'left',
+            minWidth: 0,
+          }}
+        >
+          <AccountAvatar
+            photoUrl={isSignedInCloud ? profile.photoUrl : null}
+            tierId={tier.id}
+            displayName={profile.displayName}
+            size={42}
+            borderColor={isSignedInCloud ? 'var(--emerald)' : 'rgba(226,185,95,0.55)'}
+          />
+          <div style={{ minWidth: 0 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+              <span
+                style={{
+                  fontWeight: 700,
+                  fontSize: 15,
+                  color: 'var(--ivory)',
+                  whiteSpace: 'nowrap',
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis',
+                  maxWidth: 150,
+                }}
+              >
+                {profileSyncing ? 'Syncing…' : profile.displayName}
+              </span>
+              <span
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 3,
+                  fontSize: 10,
+                  fontWeight: 700,
+                  padding: '2px 6px',
+                  borderRadius: 999,
+                  background: isSignedInCloud ? 'rgba(52,211,153,0.16)' : 'rgba(148,163,184,0.16)',
+                  color: isSignedInCloud ? 'var(--emerald)' : 'var(--silver)',
+                  border: `1px solid ${isSignedInCloud ? 'rgba(52,211,153,0.4)' : 'rgba(148,163,184,0.3)'}`,
+                }}
+              >
+                {isSignedInCloud ? <Cloud size={10} /> : <CloudOff size={10} />}
+                {isSignedInCloud ? 'Cloud' : 'Guest'}
+              </span>
+            </div>
             <div style={{ fontSize: 12, color: 'var(--gold)', fontWeight: 600 }}>
               {tier.displayName} · {profile.rating} Elo
             </div>
           </div>
-        </div>
+        </button>
         <button type="button" className="icon-btn" onClick={onOpenSettings} aria-label="Settings">
           <Settings size={21} />
         </button>

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ArrowLeft, History, LogOut, Pencil, Shield } from 'lucide-react';
+import { ArrowLeft, Cloud, CloudOff, History, LogOut, Pencil, Shield } from 'lucide-react';
 import {
   BOARD_PALETTES,
   type BoardThemeOption,
@@ -7,12 +7,16 @@ import {
   rankTierForRating,
 } from '../game/models';
 import type { MatchHistoryEntry, UserProfile } from '../data/types';
-import { GoldButton, RoyalCard, SectionHeader } from '../components/RoyalComponents';
+import { AccountAvatar, GoldButton, RoyalCard, SectionHeader } from '../components/RoyalComponents';
 
 export function ProfileScreen({
   profile,
   cloudReady,
   isSignedInCloud,
+  authBusy,
+  profileSyncing,
+  cloudEmail,
+  missingEnvKeys,
   onUpdateName,
   onOpenHistory,
   onOpenSettings,
@@ -22,6 +26,10 @@ export function ProfileScreen({
   profile: UserProfile;
   cloudReady: boolean;
   isSignedInCloud: boolean;
+  authBusy: boolean;
+  profileSyncing: boolean;
+  cloudEmail: string | null;
+  missingEnvKeys: string[];
   onUpdateName: (name: string) => void;
   onOpenHistory: () => void;
   onOpenSettings: () => void;
@@ -42,30 +50,47 @@ export function ProfileScreen({
       <SectionHeader title="Player Profile" subtitle="Think Strategically. Rule Royally." />
 
       <RoyalCard style={{ padding: 20, display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center' }}>
+        <AccountAvatar
+          photoUrl={isSignedInCloud ? profile.photoUrl : null}
+          tierId={tier.id}
+          displayName={profile.displayName}
+          size={82}
+          borderColor={isSignedInCloud ? 'var(--emerald)' : 'var(--gold)'}
+          borderWidth={2}
+        />
+
         <div
           style={{
-            width: 82,
-            height: 82,
-            borderRadius: '50%',
-            background: 'rgba(226,185,95,0.2)',
-            border: '2px solid var(--gold)',
-            display: 'flex',
+            display: 'inline-flex',
             alignItems: 'center',
-            justifyContent: 'center',
-            fontSize: 42,
-            color: 'var(--champagne)',
+            gap: 5,
+            marginTop: 10,
+            padding: '4px 10px',
+            borderRadius: 999,
+            fontSize: 11,
+            fontWeight: 700,
+            background: isSignedInCloud ? 'rgba(52,211,153,0.14)' : 'rgba(148,163,184,0.14)',
+            color: isSignedInCloud ? 'var(--emerald)' : 'var(--silver)',
+            border: `1px solid ${isSignedInCloud ? 'rgba(52,211,153,0.45)' : 'rgba(148,163,184,0.35)'}`,
           }}
         >
-          {tier.symbol}
+          {isSignedInCloud ? <Cloud size={13} /> : <CloudOff size={13} />}
+          {profileSyncing
+            ? 'Syncing Royalemate Account…'
+            : isSignedInCloud
+              ? 'Synced with Android Account'
+              : 'Guest Mode — Local Only'}
         </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 12 }}>
+
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 10 }}>
           <h3 className="font-display" style={{ margin: 0, fontSize: 22, color: 'var(--ivory)' }}>
             {profile.displayName}
           </h3>
           <button
             type="button"
             className="icon-btn"
-            style={{ width: 36, height: 36 }}
+            style={{ width: 40, height: 40 }}
+            disabled={profileSyncing}
             onClick={() => {
               setDraftName(profile.displayName);
               setEditing(true);
@@ -75,6 +100,11 @@ export function ProfileScreen({
             <Pencil size={16} color="#E2B95F" />
           </button>
         </div>
+
+        {isSignedInCloud && cloudEmail && (
+          <div style={{ fontSize: 12, color: 'var(--silver)', marginBottom: 4 }}>{cloudEmail}</div>
+        )}
+
         <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--gold)' }}>
           {tier.displayName} Tier · {profile.rating} Elo
         </div>
@@ -112,19 +142,58 @@ export function ProfileScreen({
         </button>
       </div>
 
-      {cloudReady && (
+      {cloudReady ? (
         isSignedInCloud ? (
           <button
             type="button"
             className="outline-btn"
+            disabled={authBusy}
             style={{ width: '100%', borderColor: 'rgba(244,63,94,0.5)', color: 'var(--crimson)' }}
             onClick={onSignOut}
           >
-            <LogOut size={16} /> Sign Out
+            <LogOut size={16} /> {authBusy ? 'Signing Out…' : 'Sign Out'}
           </button>
         ) : (
-          <GoldButton onClick={onSignIn}>Sign in with Google for Cloud Sync</GoldButton>
+          <RoyalCard style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <div style={{ fontWeight: 700, fontSize: 15, color: 'var(--champagne)' }}>
+              Sign in with your Royalemate Android Account
+            </div>
+            <div style={{ fontSize: 13, color: 'var(--silver)', lineHeight: 1.5 }}>
+              Continue with the same <strong>Google account</strong> you use on Android to load your Elo rating, rankings, match history, avatar, and settings.
+            </div>
+            <GoldButton disabled={authBusy} onClick={onSignIn}>
+              {authBusy ? 'Connecting to Google…' : 'Continue with Google'}
+            </GoldButton>
+          </RoyalCard>
         )
+      ) : (
+        <RoyalCard style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 8 }}>
+          <div style={{ fontWeight: 700, fontSize: 14, color: 'var(--champagne)' }}>
+            Firebase Web Setup Needed for Account Sync
+          </div>
+          <div style={{ fontSize: 12, color: 'var(--silver)', lineHeight: 1.55 }}>
+            Real Google Sign-In uses the same Firebase project as Android (<code style={{ color: 'var(--cyan)' }}>gen-lang-client-0591831685</code>). Add these environment variables in Vercel (or <code style={{ color: 'var(--cyan)' }}>.env</code>) and redeploy to sign in:
+          </div>
+          <div
+            style={{
+              fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
+              fontSize: 11,
+              color: 'var(--cyan)',
+              background: 'rgba(7,11,22,0.7)',
+              border: '1px solid rgba(56,189,248,0.3)',
+              borderRadius: 10,
+              padding: '8px 10px',
+              lineHeight: 1.6,
+            }}
+          >
+            {missingEnvKeys.map((k) => (
+              <div key={k}>{k}</div>
+            ))}
+          </div>
+          <div style={{ fontSize: 11, color: 'var(--muted)' }}>
+            Guest Mode stays strictly local until Firebase Web keys are configured.
+          </div>
+        </RoyalCard>
       )}
 
       {editing && (
@@ -178,9 +247,11 @@ function StatCard({ label, value, color }: { label: string; value: string; color
 
 export function MatchHistoryScreen({
   entries,
+  isSignedInCloud,
   onBack,
 }: {
   entries: MatchHistoryEntry[];
+  isSignedInCloud: boolean;
   onBack: () => void;
 }) {
   return (
@@ -189,7 +260,14 @@ export function MatchHistoryScreen({
         <button type="button" className="icon-btn" onClick={onBack} aria-label="Back">
           <ArrowLeft size={21} />
         </button>
-        <SectionHeader title="Match History" subtitle="Completed games, end conditions & material scores." />
+        <SectionHeader
+          title="Match History"
+          subtitle={
+            isSignedInCloud
+              ? 'Cloud match history shared with your Android account.'
+              : 'Local Guest Mode history on this browser.'
+          }
+        />
       </div>
 
       {entries.length === 0 ? (
@@ -249,10 +327,12 @@ export function MatchHistoryScreen({
 
 export function SettingsScreen({
   profile,
+  isSignedInCloud,
   onUpdate,
   onBack,
 }: {
   profile: UserProfile;
+  isSignedInCloud: boolean;
   onUpdate: (patch: Partial<UserProfile>) => void;
   onBack: () => void;
 }) {
@@ -262,7 +342,14 @@ export function SettingsScreen({
         <button type="button" className="icon-btn" onClick={onBack} aria-label="Back">
           <ArrowLeft size={21} />
         </button>
-        <SectionHeader title="Settings" subtitle="Customize your board, assists & fair-play preferences." />
+        <SectionHeader
+          title="Settings"
+          subtitle={
+            isSignedInCloud
+              ? 'Changes sync automatically with your Android app.'
+              : 'Saved locally for Guest Mode.'
+          }
+        />
       </div>
 
       <RoyalCard style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 10 }}>

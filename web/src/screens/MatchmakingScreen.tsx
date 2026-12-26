@@ -16,6 +16,7 @@ export function MatchmakingScreen({
   profile,
   initialMode,
   isSignedInCloud,
+  missingEnvKeys,
   onSignInCloud,
   onRoomReady,
   onStartLocalDuel,
@@ -25,6 +26,7 @@ export function MatchmakingScreen({
   profile: UserProfile;
   initialMode: 'QUICK' | 'PRIVATE' | 'RANKED';
   isSignedInCloud: boolean;
+  missingEnvKeys: string[];
   onSignInCloud: () => void;
   onRoomReady: (room: MatchRoom) => void;
   onStartLocalDuel: () => void;
@@ -129,7 +131,27 @@ export function MatchmakingScreen({
             Online Server Config Required
           </div>
           <p style={{ margin: 0, fontSize: 13, color: 'var(--silver)', lineHeight: 1.5 }}>
-            Add your Firebase web keys (<code style={{ color: 'var(--cyan)' }}>VITE_FIREBASE_*</code>) when hosting this website to enable live online PvP rooms, Ranked matchmaking, and Google Sign-In. Meanwhile, you can play <strong>Local Duel (Pass &amp; Play)</strong> or any of the <strong>4 Royal AI</strong> levels right now!
+            Add these Firebase Web environment variables when hosting this website to enable live online PvP rooms, Ranked matchmaking, and Google Sign-In with your Android account:
+          </p>
+          <div
+            style={{
+              fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
+              fontSize: 11,
+              color: 'var(--cyan)',
+              background: 'rgba(7,11,22,0.7)',
+              border: '1px solid rgba(56,189,248,0.3)',
+              borderRadius: 10,
+              padding: '8px 10px',
+              lineHeight: 1.6,
+              textAlign: 'left',
+            }}
+          >
+            {missingEnvKeys.map((k) => (
+              <div key={k}>{k}</div>
+            ))}
+          </div>
+          <p style={{ margin: 0, fontSize: 12, color: 'var(--muted)' }}>
+            Meanwhile, you can play <strong>Local Duel (Pass &amp; Play)</strong> or any of the <strong>4 Royal AI</strong> levels right now!
           </p>
           <GoldButton onClick={onStartLocalDuel}>Play Local Duel on This Phone</GoldButton>
         </RoyalCard>

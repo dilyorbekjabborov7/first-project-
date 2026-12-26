@@ -1,9 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { BarChart3, Plus, Trophy } from 'lucide-react';
-import { rankTierForRating } from '../game/models';
+import { getPieceImageUrl, rankTierForRating } from '../game/models';
 import { isCloudConfigured, subscribeBrackets, subscribeLeaderboard, subscribeTournaments } from '../data/firebaseClient';
 import type { BracketMatchDoc, LeaderboardEntry, TournamentDoc, UserProfile } from '../data/types';
-import { GoldButton, RoyalCard, SectionHeader } from '../components/RoyalComponents';
+import { AccountAvatar, GoldButton, RoyalCard, SectionHeader } from '../components/RoyalComponents';
 
 export function LeaderboardScreen({
   profile,
@@ -49,21 +49,13 @@ export function LeaderboardScreen({
 
       <RoyalCard borderColor="rgba(226,185,95,0.7)" style={{ padding: 14, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-          <div
-            style={{
-              width: 44,
-              height: 44,
-              borderRadius: '50%',
-              background: 'rgba(226,185,95,0.2)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              fontSize: 24,
-              color: 'var(--champagne)',
-            }}
-          >
-            {myTier.symbol}
-          </div>
+          <AccountAvatar
+            photoUrl={profile.photoUrl}
+            tierId={myTier.id}
+            displayName={profile.displayName}
+            size={44}
+            borderColor="rgba(226,185,95,0.75)"
+          />
           <div>
             <div style={{ fontWeight: 700, fontSize: 15, color: 'var(--champagne)' }}>
               Your Standing · {profile.displayName}
@@ -133,9 +125,16 @@ export function LeaderboardScreen({
                 gap: 10,
               }}
             >
-              <span style={{ fontWeight: 800, fontSize: 15, color: medalColor, width: 34 }}>#{rank}</span>
-              <div style={{ flex: 1 }}>
-                <div style={{ fontWeight: 700, fontSize: 14, color: 'var(--ivory)' }}>
+              <span style={{ fontWeight: 800, fontSize: 15, color: medalColor, width: 30, flexShrink: 0 }}>#{rank}</span>
+              <AccountAvatar
+                photoUrl={entry.photoUrl}
+                tierId={entry.tier}
+                displayName={entry.displayName}
+                size={32}
+                borderColor={isMe ? 'var(--gold)' : 'rgba(226,185,95,0.35)'}
+              />
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div style={{ fontWeight: 700, fontSize: 14, color: 'var(--ivory)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                   {isMe ? `${entry.displayName} (You)` : entry.displayName}
                 </div>
                 <div style={{ fontSize: 11, color: 'var(--silver)' }}>
@@ -265,8 +264,16 @@ export function TournamentScreen({
                 Players: {t.participantUids.length}/{t.maxPlayers} · Min Elo: {t.entryMinRating}
               </div>
               {t.winnerName && (
-                <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--emerald)' }}>
-                  Champion: {t.winnerName} ♛
+                <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--emerald)', display: 'flex', alignItems: 'center', gap: 6 }}>
+                  <img
+                    className="piece-sprite-ui"
+                    src={getPieceImageUrl('QUEEN', 'WHITE')}
+                    alt=""
+                    aria-hidden="true"
+                    draggable={false}
+                    style={{ width: 18, height: 18 }}
+                  />
+                  <span>Champion: {t.winnerName}</span>
                 </div>
               )}
               <div style={{ display: 'flex', gap: 8 }}>

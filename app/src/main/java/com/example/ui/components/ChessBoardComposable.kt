@@ -173,11 +173,12 @@ fun ChessBoardView(
                             }
 
                             if (isPlacement && piece == null && pendingPurchaseType != null) {
-                                Text(
-                                    text = pendingPurchaseType.glyph(state.turn),
-                                    fontSize = (squareSize.value * 0.52f).sp,
-                                    color = LiquidityCyan.copy(alpha = 0.55f + 0.3f * pulseAlpha),
-                                    textAlign = TextAlign.Center
+                                ChessPieceImage(
+                                    type = pendingPurchaseType,
+                                    color = state.turn,
+                                    contentDescription = null,
+                                    alpha = 0.50f + 0.30f * pulseAlpha,
+                                    modifier = Modifier.fillMaxSize(0.86f)
                                 )
                             } else if (isLegal) {
                                 if (piece == null) {
@@ -200,8 +201,7 @@ fun ChessBoardView(
                             if (piece != null) {
                                 ChessPieceToken(
                                     piece = piece,
-                                    isPurchasedGlow = isPurchased,
-                                    fontSizeSp = squareSize.value * 0.62f
+                                    isPurchasedGlow = isPurchased
                                 )
                             }
 
@@ -244,36 +244,28 @@ fun ChessBoardView(
 @Composable
 private fun ChessPieceToken(
     piece: Piece,
-    isPurchasedGlow: Boolean,
-    fontSizeSp: Float
+    isPurchasedGlow: Boolean
 ) {
-    val isWhite = piece.color == PieceColor.WHITE
-    val diskBrush = if (isWhite) {
-        Brush.radialGradient(listOf(Color(0xFFFFFCF3), Color(0xFFE7D9B8)))
-    } else {
-        Brush.radialGradient(listOf(Color(0xFF283454), Color(0xFF0A0F1F)))
-    }
-    val borderColor = when {
-        isPurchasedGlow -> LiquidityCyan
-        isWhite -> BurnishedGold.copy(alpha = 0.9f)
-        else -> Color(0xFF94A3B8).copy(alpha = 0.85f)
-    }
-
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier
-            .fillMaxSize(0.84f)
-            .shadow(4.dp, CircleShape)
-            .clip(CircleShape)
-            .background(diskBrush)
-            .border(if (isPurchasedGlow) 2.2.dp else 1.4.dp, borderColor, CircleShape)
+            .fillMaxSize()
+            .then(
+                if (isPurchasedGlow) {
+                    Modifier
+                        .padding(2.dp)
+                        .border(2.2.dp, LiquidityCyan, CircleShape)
+                        .background(LiquidityCyan.copy(alpha = 0.14f), CircleShape)
+                } else Modifier
+            )
     ) {
-        Text(
-            text = piece.type.blackGlyph,
-            fontSize = fontSizeSp.sp,
-            color = if (isWhite) ObsidianNight else Color(0xFFF6E7BF),
-            textAlign = TextAlign.Center,
-            lineHeight = fontSizeSp.sp
+        ChessPieceImage(
+            type = piece.type,
+            color = piece.color,
+            contentDescription = "${piece.color.name.lowercase().replaceFirstChar { it.uppercase() }} ${piece.type.displayName}",
+            modifier = Modifier
+                .fillMaxSize(0.95f)
+                .padding(bottom = 1.dp)
         )
     }
 }

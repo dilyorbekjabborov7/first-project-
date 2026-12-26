@@ -5,6 +5,7 @@ import {
   findKing,
   type GameState,
   getPieceAt,
+  getPieceImageUrl,
   PIECE_META,
   type PieceColor,
   type PieceType,
@@ -74,7 +75,6 @@ export function ChessBoard({
             else if (isLastMove) bg = isLight ? '#D7C48B' : '#4E5B75';
 
             const coordColor = isLight ? palette.darkSquare : palette.lightSquare;
-            const glyph = piece ? PIECE_META[piece.type].blackGlyph : '';
 
             return (
               <button
@@ -84,7 +84,7 @@ export function ChessBoard({
                 style={{ backgroundColor: bg }}
                 disabled={!enabled}
                 onClick={() => onSquareTapped(sq)}
-                aria-label={`${toAlgebraic(sq)}${piece ? ` ${piece.color} ${piece.type}` : ''}`}
+                aria-label={`${toAlgebraic(sq)}${piece ? ` ${piece.color} ${PIECE_META[piece.type].displayName}` : ''}`}
               >
                 {isCheckKing && (
                   <div
@@ -98,15 +98,13 @@ export function ChessBoard({
                 )}
 
                 {isPlacement && !piece && pendingPurchaseType ? (
-                  <span
-                    style={{
-                      fontSize: 'clamp(18px, 6.2vw, 30px)',
-                      color: 'rgba(224, 247, 255, 0.85)',
-                      pointerEvents: 'none',
-                    }}
-                  >
-                    {PIECE_META[pendingPurchaseType].blackGlyph}
-                  </span>
+                  <img
+                    className="piece-sprite-preview"
+                    src={getPieceImageUrl(pendingPurchaseType, state.turn)}
+                    alt=""
+                    aria-hidden="true"
+                    draggable={false}
+                  />
                 ) : isLegal ? (
                   !piece ? (
                     <span className="legal-dot" />
@@ -116,12 +114,12 @@ export function ChessBoard({
                 ) : null}
 
                 {piece && (
-                  <span
-                    className={`piece-token ${piece.color === 'WHITE' ? 'white' : 'black'} ${isPurchased ? 'purchased' : ''}`}
-                    style={{ fontSize: 'clamp(18px, 6.4vw, 32px)' }}
-                  >
-                    {glyph}
-                  </span>
+                  <img
+                    className={`piece-sprite ${isPurchased ? 'purchased' : ''}`}
+                    src={getPieceImageUrl(piece.type, piece.color)}
+                    alt={`${piece.color === 'WHITE' ? 'White' : 'Black'} ${PIECE_META[piece.type].displayName}`}
+                    draggable={false}
+                  />
                 )}
 
                 {showCoordinates && displayColIdx === 0 && (

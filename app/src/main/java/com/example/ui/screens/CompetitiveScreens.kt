@@ -3,6 +3,8 @@ package com.example.ui.screens
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import com.example.ui.components.ChessPieceImage
+import com.example.ui.components.rankTierPieceType
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -108,7 +110,12 @@ fun LeaderboardScreen(
                                 .background(BurnishedGold.copy(alpha = 0.2f)),
                             contentAlignment = Alignment.Center
                         ) {
-                            Text(myTier.symbol, fontSize = 24.sp, color = ChampagneGold)
+                            ChessPieceImage(
+                                type = rankTierPieceType(myTier),
+                                color = com.example.game.PieceColor.WHITE,
+                                contentDescription = myTier.displayName,
+                                modifier = Modifier.size(34.dp)
+                            )
                         }
                         Spacer(Modifier.width(12.dp))
                         Column {
@@ -332,7 +339,18 @@ fun TournamentScreen(
                                         color = TextSilver
                                     )
                                     if (!t.winnerName.isNullOrBlank()) {
-                                        Text("Champion: ${t.winnerName} ♛", style = MaterialTheme.typography.labelLarge, color = EmeraldWin)
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                        ) {
+                                            ChessPieceImage(
+                                                type = com.example.game.PieceType.QUEEN,
+                                                color = com.example.game.PieceColor.WHITE,
+                                                contentDescription = null,
+                                                modifier = Modifier.size(18.dp)
+                                            )
+                                            Text("Champion: ${t.winnerName}", style = MaterialTheme.typography.labelLarge, color = EmeraldWin)
+                                        }
                                     }
                                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                         if (t.status == "REGISTRATION" && !isJoined) {

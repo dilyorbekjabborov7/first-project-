@@ -30,16 +30,24 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import android.graphics.BitmapFactory
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -57,15 +65,19 @@ import com.example.ui.theme.SapphireCard
 import com.example.ui.theme.SapphireElevated
 import com.example.ui.theme.TextIvory
 import com.example.ui.theme.TextSilver
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
-private val RoyalBackgroundBrush = Brush.radialGradient(
+private val RoyalBackgroundBrush = Brush.verticalGradient(
     colors = listOf(
         Color(0xFF15244A),
         RoyalVelvet,
         ObsidianNight
-    ),
-    radius = 1250f
+    )
 )
+
+@Volatile
+private var cachedEmblemBitmap: ImageBitmap? = null
 
 @Composable
 fun RoyalBackground(
@@ -85,36 +97,62 @@ fun RoyalEmblem(
     size: Dp = 140.dp,
     modifier: Modifier = Modifier
 ) {
+    val context = LocalContext.current
+    var emblem by remember { mutableStateOf(cachedEmblemBitmap) }
+
+    LaunchedEffect(emblem == null) {
+        if (emblem == null) {
+            withFrameNanos { }
+            withFrameNanos { }
+            val loaded = withContext(Dispatchers.IO) {
+                val options = BitmapFactory.Options().apply {
+                    inPreferredConfig = android.graphics.Bitmap.Config.RGB_565
+                }
+                BitmapFactory.decodeResource(
+                    context.applicationContext.resources,
+                    R.drawable.royalemate_emblem,
+                    options
+                )?.asImageBitmap()
+            }
+            if (loaded != null) {
+                cachedEmblemBitmap = loaded
+                emblem = loaded
+            }
+        }
+    }
+
     Box(
         contentAlignment = Alignment.Center,
         modifier = modifier
             .size(size)
             .drawBehind {
-                val glowRadius = (this.size.maxDimension / 2f) * 1.24f
+                val baseRadius = this.size.maxDimension / 2f
                 drawCircle(
-                    brush = Brush.radialGradient(
-                        colors = listOf(
-                            BurnishedGold.copy(alpha = 0.34f),
-                            BurnishedGold.copy(alpha = 0.0f)
-                        ),
-                        radius = glowRadius
-                    ),
-                    radius = glowRadius
+                    color = BurnishedGold.copy(alpha = 0.08f),
+                    radius = baseRadius * 1.24f
+                )
+                drawCircle(
+                    color = BurnishedGold.copy(alpha = 0.14f),
+                    radius = baseRadius * 1.12f
                 )
             }
             .clip(CircleShape)
+            .background(ObsidianNight)
             .border(
                 width = 2.5.dp,
                 brush = Brush.linearGradient(listOf(ChampagneGold, AntiqueGold, ChampagneGold)),
                 shape = CircleShape
             )
     ) {
-        Image(
-            painter = painterResource(id = R.drawable.royalemate_emblem),
-            contentDescription = "Royalemate emblem",
-            contentScale = ContentScale.Crop,
-            modifier = Modifier.fillMaxSize()
-        )
+        val loaded = emblem
+        if (loaded != null) {
+            Image(
+                bitmap = loaded,
+                contentDescription = "Royalemate emblem",
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize()
+            )
+        }
     }
 }
 

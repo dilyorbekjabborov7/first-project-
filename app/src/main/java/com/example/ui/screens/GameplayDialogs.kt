@@ -12,11 +12,15 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Balance
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -47,6 +51,7 @@ import com.example.game.PieceType
 import com.example.game.RoyalemateRulesEngine
 import com.example.game.SecurityEvent
 import com.example.game.SecurityViolationLevel
+import com.example.ui.components.ChessPieceImage
 import com.example.ui.components.GoldPrimaryButton
 import com.example.ui.theme.AmberWarning
 import com.example.ui.theme.BurnishedGold
@@ -117,10 +122,13 @@ fun PromotionDialog(
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Text(
-                                        text = type.blackGlyph,
-                                        fontSize = 26.sp,
-                                        color = if (allowed) ChampagneGold else TextMuted
+                                    ChessPieceImage(
+                                        type = type,
+                                        color = color,
+                                        contentDescription = null,
+                                        alpha = if (allowed) 1f else 0.35f,
+                                        grayscale = !allowed,
+                                        modifier = Modifier.size(38.dp)
                                     )
                                     Spacer(Modifier.width(12.dp))
                                     Column {
@@ -189,11 +197,21 @@ fun MatchResultDialog(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Text(
-                    text = if (state.winner == MatchWinner.DRAW) "⚖" else "♛",
-                    fontSize = 42.sp,
-                    color = accent
-                )
+                if (state.winner == MatchWinner.DRAW) {
+                    Icon(
+                        imageVector = Icons.Rounded.Balance,
+                        contentDescription = "Draw",
+                        tint = accent,
+                        modifier = Modifier.size(48.dp)
+                    )
+                } else {
+                    ChessPieceImage(
+                        type = PieceType.QUEEN,
+                        color = if (state.winner == MatchWinner.BLACK) PieceColor.BLACK else PieceColor.WHITE,
+                        contentDescription = null,
+                        modifier = Modifier.size(58.dp)
+                    )
+                }
                 Text(
                     text = title,
                     style = MaterialTheme.typography.displayMedium,

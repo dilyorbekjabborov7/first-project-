@@ -40,21 +40,35 @@ export interface PieceMeta {
   maxLimit: number;
   shortCode: string;
   displayName: string;
-  whiteGlyph: string;
-  blackGlyph: string;
 }
 
 export const PIECE_META: Record<PieceType, PieceMeta> = {
-  PAWN: { type: 'PAWN', cost: 1, endgameValue: 1, maxLimit: 8, shortCode: 'P', displayName: 'Pawn', whiteGlyph: '♙', blackGlyph: '♟' },
-  BISHOP: { type: 'BISHOP', cost: 3, endgameValue: 3, maxLimit: 4, shortCode: 'B', displayName: 'Bishop', whiteGlyph: '♗', blackGlyph: '♝' },
-  ROOK: { type: 'ROOK', cost: 4, endgameValue: 4, maxLimit: 4, shortCode: 'R', displayName: 'Rook', whiteGlyph: '♖', blackGlyph: '♜' },
-  KNIGHT: { type: 'KNIGHT', cost: 5, endgameValue: 5, maxLimit: 4, shortCode: 'N', displayName: 'Knight', whiteGlyph: '♘', blackGlyph: '♞' },
-  QUEEN: { type: 'QUEEN', cost: 7, endgameValue: 7, maxLimit: 4, shortCode: 'Q', displayName: 'Queen', whiteGlyph: '♕', blackGlyph: '♛' },
-  KING: { type: 'KING', cost: null, endgameValue: 0, maxLimit: 1, shortCode: 'K', displayName: 'King', whiteGlyph: '♔', blackGlyph: '♚' },
+  PAWN: { type: 'PAWN', cost: 1, endgameValue: 1, maxLimit: 8, shortCode: 'P', displayName: 'Pawn' },
+  BISHOP: { type: 'BISHOP', cost: 3, endgameValue: 3, maxLimit: 4, shortCode: 'B', displayName: 'Bishop' },
+  ROOK: { type: 'ROOK', cost: 4, endgameValue: 4, maxLimit: 4, shortCode: 'R', displayName: 'Rook' },
+  KNIGHT: { type: 'KNIGHT', cost: 5, endgameValue: 5, maxLimit: 4, shortCode: 'N', displayName: 'Knight' },
+  QUEEN: { type: 'QUEEN', cost: 7, endgameValue: 7, maxLimit: 4, shortCode: 'Q', displayName: 'Queen' },
+  KING: { type: 'KING', cost: null, endgameValue: 0, maxLimit: 1, shortCode: 'K', displayName: 'King' },
 };
 
 export const PURCHASABLE_ORDER: PieceType[] = ['PAWN', 'BISHOP', 'ROOK', 'KNIGHT', 'QUEEN'];
 export const PROMOTION_ORDER: PieceType[] = ['QUEEN', 'KNIGHT', 'ROOK', 'BISHOP'];
+export const ALL_PIECE_TYPES: PieceType[] = ['PAWN', 'ROOK', 'KNIGHT', 'BISHOP', 'QUEEN', 'KING'];
+
+export function getPieceImageUrl(type: PieceType, color: PieceColor): string {
+  const prefix = color === 'WHITE' ? 'w' : 'b';
+  return `/assets/pieces/${prefix}_${type.toLowerCase()}.png`;
+}
+
+export function preloadChessPieceAssets(): void {
+  if (typeof Image === 'undefined') return;
+  for (const color of ['WHITE', 'BLACK'] as const) {
+    for (const type of ALL_PIECE_TYPES) {
+      const img = new Image();
+      img.src = getPieceImageUrl(type, color);
+    }
+  }
+}
 
 export interface Piece {
   type: PieceType;
@@ -295,16 +309,15 @@ export interface RankTierInfo {
   id: 'PAWN' | 'KNIGHT' | 'BISHOP' | 'ROOK' | 'QUEEN' | 'GRAND_MONARCH';
   displayName: string;
   minRating: number;
-  symbol: string;
 }
 
 export const RANK_TIERS: RankTierInfo[] = [
-  { id: 'PAWN', displayName: 'Pawn', minRating: 0, symbol: '♙' },
-  { id: 'KNIGHT', displayName: 'Knight', minRating: 1050, symbol: '♘' },
-  { id: 'BISHOP', displayName: 'Bishop', minRating: 1250, symbol: '♗' },
-  { id: 'ROOK', displayName: 'Rook', minRating: 1450, symbol: '♖' },
-  { id: 'QUEEN', displayName: 'Queen', minRating: 1700, symbol: '♕' },
-  { id: 'GRAND_MONARCH', displayName: 'Grand Monarch', minRating: 2000, symbol: '♔' },
+  { id: 'PAWN', displayName: 'Pawn', minRating: 0 },
+  { id: 'KNIGHT', displayName: 'Knight', minRating: 1050 },
+  { id: 'BISHOP', displayName: 'Bishop', minRating: 1250 },
+  { id: 'ROOK', displayName: 'Rook', minRating: 1450 },
+  { id: 'QUEEN', displayName: 'Queen', minRating: 1700 },
+  { id: 'GRAND_MONARCH', displayName: 'Grand Monarch', minRating: 2000 },
 ];
 
 export function rankTierForRating(rating: number): RankTierInfo {
@@ -313,6 +326,10 @@ export function rankTierForRating(rating: number): RankTierInfo {
     if (rating >= tier.minRating) matched = tier;
   }
   return matched;
+}
+
+export function rankTierPieceType(tierId: RankTierInfo['id']): PieceType {
+  return tierId === 'GRAND_MONARCH' ? 'KING' : tierId;
 }
 
 export type BoardThemeOption = 'ROYAL_MIDNIGHT' | 'CLASSIC_WALNUT' | 'EMERALD_COURT';
