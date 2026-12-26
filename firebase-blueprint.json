@@ -1,0 +1,206 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private player profile, rating, statistics, and preferences.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the player." },
+        "displayName": { "type": "string", "description": "Public display name (2-30 chars)." },
+        "photoUrl": { "type": "string", "description": "Optional Google avatar URL." },
+        "email": { "type": "string", "description": "Optional private email address." },
+        "rating": { "type": "integer", "description": "Ranked Elo rating (0-4000)." },
+        "tier": { "type": "string", "enum": ["PAWN", "KNIGHT", "BISHOP", "ROOK", "QUEEN", "GRAND_MONARCH"] },
+        "wins": { "type": "integer" },
+        "losses": { "type": "integer" },
+        "draws": { "type": "integer" },
+        "seasonPoints": { "type": "integer" },
+        "soundEnabled": { "type": "boolean" },
+        "hapticsEnabled": { "type": "boolean" },
+        "boardTheme": { "type": "string", "enum": ["ROYAL_MIDNIGHT", "CLASSIC_WALNUT", "EMERALD_COURT"] },
+        "showHints": { "type": "boolean" },
+        "showCoordinates": { "type": "boolean" },
+        "autoFlipLocal": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp." }
+      },
+      "required": [
+        "userId", "displayName", "rating", "tier", "wins", "losses", "draws",
+        "seasonPoints", "soundEnabled", "hapticsEnabled", "boardTheme",
+        "showHints", "showCoordinates", "autoFlipLocal", "createdAt", "updatedAt"
+      ]
+    },
+    "MatchHistoryEntry": {
+      "title": "MatchHistoryEntry",
+      "description": "Completed match summary stored under the player's history subcollection.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "opponentName": { "type": "string" },
+        "opponentId": { "type": "string" },
+        "mode": { "type": "string", "enum": ["AI_BEGINNER", "AI_INTERMEDIATE", "AI_ADVANCED", "AI_EXPERT", "LOCAL", "PVP_QUICK", "PVP_PRIVATE", "RANKED", "TOURNAMENT"] },
+        "result": { "type": "string", "enum": ["WIN", "LOSS", "DRAW"] },
+        "endReason": { "type": "string", "enum": ["CHECKMATE", "TIMER_SCORE", "STALEMATE", "RESIGN"] },
+        "playerScore": { "type": "integer" },
+        "opponentScore": { "type": "integer" },
+        "turns": { "type": "integer" },
+        "durationSeconds": { "type": "integer" },
+        "ratingDelta": { "type": "integer" },
+        "playedAt": { "type": "string", "format": "date-time", "description": "Server timestamp." }
+      },
+      "required": [
+        "userId", "opponentName", "mode", "result", "endReason",
+        "playerScore", "opponentScore", "turns", "durationSeconds", "ratingDelta", "playedAt"
+      ]
+    },
+    "LeaderboardEntry": {
+      "title": "LeaderboardEntry",
+      "description": "Non-PII public leaderboard standing synced by each authenticated player.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "displayName": { "type": "string" },
+        "photoUrl": { "type": "string" },
+        "rating": { "type": "integer" },
+        "tier": { "type": "string", "enum": ["PAWN", "KNIGHT", "BISHOP", "ROOK", "QUEEN", "GRAND_MONARCH"] },
+        "wins": { "type": "integer" },
+        "losses": { "type": "integer" },
+        "draws": { "type": "integer" },
+        "seasonPoints": { "type": "integer" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp." }
+      },
+      "required": ["userId", "displayName", "rating", "tier", "wins", "losses", "draws", "seasonPoints", "updatedAt"]
+    },
+    "MatchRoom": {
+      "title": "MatchRoom",
+      "description": "Real-time multiplayer Royalemate game state synchronized across both players.",
+      "type": "object",
+      "properties": {
+        "roomCode": { "type": "string" },
+        "mode": { "type": "string", "enum": ["QUICK", "PRIVATE", "RANKED", "TOURNAMENT"] },
+        "status": { "type": "string", "enum": ["WAITING", "ACTIVE", "FINISHED", "CANCELLED"] },
+        "whiteUserId": { "type": "string" },
+        "whiteDisplayName": { "type": "string" },
+        "whiteRating": { "type": "integer" },
+        "blackUserId": { "type": "string" },
+        "blackDisplayName": { "type": "string" },
+        "blackRating": { "type": "integer" },
+        "memberUids": { "type": "array" },
+        "boardCompact": { "type": "string" },
+        "turn": { "type": "string", "enum": ["WHITE", "BLACK"] },
+        "whiteLiquidity": { "type": "integer" },
+        "blackLiquidity": { "type": "integer" },
+        "remainingSeconds": { "type": "integer" },
+        "sequenceNumber": { "type": "integer" },
+        "lastMoveNotation": { "type": "string" },
+        "lastActionBy": { "type": "string" },
+        "winnerColor": { "type": "string", "enum": ["NONE", "WHITE", "BLACK", "DRAW"] },
+        "endReason": { "type": "string", "enum": ["NONE", "CHECKMATE", "TIMER_SCORE", "STALEMATE", "RESIGN"] },
+        "whiteScore": { "type": "integer" },
+        "blackScore": { "type": "integer" },
+        "tournamentId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp." }
+      },
+      "required": [
+        "roomCode", "mode", "status", "whiteUserId", "whiteDisplayName", "whiteRating",
+        "blackUserId", "blackDisplayName", "blackRating", "memberUids", "boardCompact",
+        "turn", "whiteLiquidity", "blackLiquidity", "remainingSeconds", "sequenceNumber",
+        "lastMoveNotation", "lastActionBy", "winnerColor", "endReason", "whiteScore",
+        "blackScore", "createdAt", "updatedAt"
+      ]
+    },
+    "MatchEvent": {
+      "title": "MatchEvent",
+      "description": "Immutable append-only audit log event for moves, purchases, and anti-cheat alerts.",
+      "type": "object",
+      "properties": {
+        "roomId": { "type": "string" },
+        "actorUid": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "sequenceNumber": { "type": "integer" },
+        "eventType": { "type": "string", "enum": ["JOIN", "MOVE", "PURCHASE_MOVE", "RESIGN", "CHEAT_FLAG", "FINISH"] },
+        "notation": { "type": "string" },
+        "valid": { "type": "boolean" },
+        "detail": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp." }
+      },
+      "required": ["roomId", "actorUid", "memberUids", "sequenceNumber", "eventType", "notation", "valid", "detail", "createdAt"]
+    },
+    "Tournament": {
+      "title": "Tournament",
+      "description": "Competitive bracket tournament hosted in Firestore.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "creatorUid": { "type": "string" },
+        "status": { "type": "string", "enum": ["REGISTRATION", "IN_PROGRESS", "COMPLETED"] },
+        "maxPlayers": { "type": "integer" },
+        "participantUids": { "type": "array" },
+        "participantNames": { "type": "array" },
+        "entryMinRating": { "type": "integer" },
+        "winnerUid": { "type": "string" },
+        "winnerName": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp." }
+      },
+      "required": [
+        "name", "creatorUid", "status", "maxPlayers", "participantUids",
+        "participantNames", "entryMinRating", "createdAt", "updatedAt"
+      ]
+    },
+    "BracketMatch": {
+      "title": "BracketMatch",
+      "description": "Individual match pairing inside a tournament bracket.",
+      "type": "object",
+      "properties": {
+        "tournamentId": { "type": "string" },
+        "round": { "type": "integer" },
+        "slot": { "type": "integer" },
+        "playerAUid": { "type": "string" },
+        "playerAName": { "type": "string" },
+        "playerBUid": { "type": "string" },
+        "playerBName": { "type": "string" },
+        "winnerUid": { "type": "string" },
+        "winnerName": { "type": "string" },
+        "status": { "type": "string", "enum": ["PENDING", "READY", "ACTIVE", "COMPLETED"] },
+        "roomId": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp." }
+      },
+      "required": [
+        "tournamentId", "round", "slot", "playerAUid", "playerAName",
+        "playerBUid", "playerBName", "winnerUid", "winnerName", "status", "roomId", "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Owner-only player profile and settings."
+    },
+    "/users/{userId}/match_history/{matchId}": {
+      "schema": { "$ref": "#/entities/MatchHistoryEntry" },
+      "description": "Owner-only personal match history."
+    },
+    "/leaderboard/{userId}": {
+      "schema": { "$ref": "#/entities/LeaderboardEntry" },
+      "description": "Public non-PII leaderboard standings."
+    },
+    "/match_rooms/{roomId}": {
+      "schema": { "$ref": "#/entities/MatchRoom" },
+      "description": "Real-time multiplayer Royalemate game rooms."
+    },
+    "/match_rooms/{roomId}/events/{eventId}": {
+      "schema": { "$ref": "#/entities/MatchEvent" },
+      "description": "Append-only anti-cheat and move audit events."
+    },
+    "/tournaments/{tournamentId}": {
+      "schema": { "$ref": "#/entities/Tournament" },
+      "description": "Royalemate competitive tournaments."
+    },
+    "/tournaments/{tournamentId}/bracket_matches/{matchId}": {
+      "schema": { "$ref": "#/entities/BracketMatch" },
+      "description": "Tournament bracket pairings and results."
+    }
+  }
+}

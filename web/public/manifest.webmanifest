@@ -1,0 +1,18 @@
+{
+  "name": "Royalemate",
+  "short_name": "Royalemate",
+  "description": "Think Strategically. Rule Royally. Chess meets Liquidity economy.",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#070B16",
+  "theme_color": "#070B16",
+  "icons": [
+    {
+      "src": "/assets/icon.png",
+      "sizes": "288x288",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

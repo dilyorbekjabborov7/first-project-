@@ -1,0 +1,6 @@
+{
+  "name": "Royalemate",
+  "description": "Think Strategically. Rule Royally. A chess-meets-resource-management strategy game featuring Liquidity economy, piece purchasing, AI difficulties, online multiplayer, ranked ladders, and tournaments.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
